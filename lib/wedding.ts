@@ -91,16 +91,16 @@ export const defaultWedding = {
 
   // Order of the day (edit times in the dashboard)
   schedule: [
-    { time: "12:30 PM", label: "Entourage Assembly", place: "St. William the Hermit Cathedral" },
+    { time: "1:00 PM", label: "Entourage Assembly", place: "St. William the Hermit Cathedral" },
     { time: "1:00 PM", label: "Guest Arrival", place: "St. William the Hermit Cathedral", note: "Kindly be seated 30 minutes before the ceremony" },
     { time: "1:30 PM", label: "Wedding Ceremony", place: "St. William the Hermit Cathedral" },
     { time: "3:00 PM", label: "Photo Session" },
-    { time: "3:30 PM", label: "Cocktail Hour", place: "Solara Resort and Events Place" },
+    { time: "4:00 PM", label: "Cocktail Hour", place: "Solara Resort and Events Place" },
     { time: "4:00 PM", label: "Reception & Program Proper", place: "Solara Resort and Events Place", icon: "program" },
-    { time: "5:30 PM", label: "Dinner", place: "Solara Resort and Events Place" },
-    { time: "7:00 PM", label: "Cake Cutting" },
-    { time: "7:30 PM", label: "First Dance & Party" },
-    { time: "9:00 PM", label: "Send-Off" },
+    { time: "5:00 PM", label: "Dinner", place: "Solara Resort and Events Place" },
+    { time: "6:00 PM", label: "Cake Cutting" },
+    { time: "6:30 PM", label: "First Dance & Party" },
+    { time: "8:00 PM", label: "Send-Off" },
   ] as { time: string; label: string; place?: string; note?: string; icon?: string }[], // place = location; icon: picked from the label (lib/timeline.ts), or name one
 
   // Where to Stay: recommended hotels for out-of-town guests (the section hides itself when the list is empty)
