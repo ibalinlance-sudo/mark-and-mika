@@ -220,9 +220,32 @@ function driveFolder() {
 function saveRsvp(d) {
   var name = String(d.name || '').slice(0, 120);
   if (!name || (d.attending !== 'yes' && d.attending !== 'no')) return { ok: false, error: 'Invalid RSVP' };
-  rsvpAppend({ submittedAt: d.submittedAt || new Date().toISOString(), name: name, attending: d.attending,
+  var o = { submittedAt: d.submittedAt || new Date().toISOString(), name: name, attending: d.attending,
     guests: Number(d.guests) || 0, phone: String(d.phone || '').slice(0, 30),
-    message: String(d.message || '').slice(0, 1000), link: d.guestLink });
+    message: String(d.message || '').slice(0, 1000), link: d.guestLink, companions: String(d.companions || '').slice(0, 600) };
+  // entourage (upsert): their personal invite already made a row — update it instead of adding a second one
+  var slug = d.upsert ? slugify(d.guestLink) : '';
+  if (slug) {
+    var lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      var t = rsvpSheet(), row = rsvpRowFor(t, slug), c = t.col;
+      if (row) {
+        t.sh.getRange(row, c.name).setValue(safeCell(name));
+        t.sh.getRange(row, c.attending).setValue(o.attending);
+        t.sh.getRange(row, c.guests).setValue(o.guests);
+        if (o.phone) t.sh.getRange(row, c.phone).setValue(safeCell(o.phone));
+        if (o.message.trim()) t.sh.getRange(row, c.message).setValue(safeCell(o.message));
+        t.sh.getRange(row, c.companions).setValue(safeCell(o.companions));
+        return { ok: true };
+      }
+      rsvpAppend(o);
+      return { ok: true };
+    } finally {
+      lock.releaseLock();
+    }
+  }
+  rsvpAppend(o);
   return { ok: true };
 }
 
@@ -237,9 +260,10 @@ var RSVP_COLS = {
   guests: ['guests', 'pax', 'seats', 'number of guests'],
   phone: ['phone', 'phone number', 'mobile', 'mobile number', 'contact', 'contact number'],
   message: ['message', 'wish', 'wishes', 'note'],
-  link: ['personal link', 'link', 'invite']
+  link: ['personal link', 'link', 'invite'],
+  companions: ['companions', 'companion names', 'coming with', 'with']
 };
-var RSVP_TITLES = { submittedAt: 'Submitted At', name: 'Name', attending: 'Attending', guests: 'Guests', phone: 'Phone', message: 'Message', link: 'Personal Link' };
+var RSVP_TITLES = { submittedAt: 'Submitted At', name: 'Name', attending: 'Attending', guests: 'Guests', phone: 'Phone', message: 'Message', link: 'Personal Link', companions: 'Companions' };
 
 /** The RSVP sheet and the column number of each field (missing columns are added to the header row). */
 function rsvpSheet() {
@@ -273,6 +297,7 @@ function rsvpAppend(o) {
   row[t.col.phone - 1] = safeCell(o.phone || '');
   row[t.col.message - 1] = safeCell(o.message || '');
   row[t.col.link - 1] = safeCell(o.link || '');
+  row[t.col.companions - 1] = safeCell(o.companions || '');
   t.sh.appendRow(row);
 }
 
@@ -343,7 +368,8 @@ function readRsvps() {
       guests: attending === 'yes' ? (guests > 0 ? guests : 1) : (guests > 0 ? guests : 0),
       phone: String(r[c.phone - 1]).trim(),
       message: String(r[c.message - 1]).trim(),
-      guestLink: String(r[c.link - 1]).trim()
+      guestLink: String(r[c.link - 1]).trim(),
+      companions: String(r[c.companions - 1] || '').trim()
     };
   }).filter(function (x) { return x.name || x.message; });
 }

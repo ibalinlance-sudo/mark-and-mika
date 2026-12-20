@@ -91,12 +91,10 @@ export const defaultWedding = {
 
   // Order of the day (edit times in the dashboard)
   schedule: [
-    { time: "1:00 PM", label: "Entourage Assembly", place: "St. William the Hermit Cathedral" },
+    { time: "1:00 PM", label: "Entourage Arrival", place: "St. William the Hermit Cathedral" },
     { time: "1:00 PM", label: "Guest Arrival", place: "St. William the Hermit Cathedral", note: "Kindly be seated 30 minutes before the ceremony" },
     { time: "1:30 PM", label: "Wedding Ceremony", place: "St. William the Hermit Cathedral" },
-    { time: "3:00 PM", label: "Photo Session" },
     { time: "4:00 PM", label: "Cocktail Hour", place: "Solara Resort and Events Place" },
-    { time: "4:00 PM", label: "Reception & Program Proper", place: "Solara Resort and Events Place", icon: "program" },
     { time: "5:00 PM", label: "Dinner", place: "Solara Resort and Events Place" },
     { time: "6:00 PM", label: "Cake Cutting" },
     { time: "6:30 PM", label: "First Dance & Party" },
@@ -482,6 +480,8 @@ export const photoSide = (c: StoryChapter, i: number): "left" | "right" =>
 export type RsvpMode = "input" | "search";
 /** A name the couple encoded for the RSVP search, with the number of seats reserved for them. */
 export type GuestEntry = { name: string; pax: number };
+/** A search result. Entourage members also carry their personal invite slug, role and whether they accepted it. */
+export type GuestMatch = GuestEntry & { entourage?: { link: string; role: string; accepted: boolean } };
 export type InviteStatus = "pending" | "approved" | "declined";
 export type CustomRole = { label: string; ask: string };
 /** People listed under the Entourage with their part (singers, musicians, coordinators). */

@@ -1465,6 +1465,17 @@ h1, h2, h3, h4, p { margin: 0; }
 .rt-text strong { font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 1.45rem; line-height: 1.15; color: var(--brown); }
 .rt-text span { font-size: .8rem; line-height: 1.4; color: #8b3b56; }
 .rt-reset { position: relative; align-self: flex-start; flex-shrink: 0; border: 0; background: none; padding: 2px 0; font-family: var(--font-display); font-style: italic; font-size: .85rem; color: var(--olive-dark); border-bottom: 1px solid rgba(179, 77, 111, .4); cursor: pointer; }
+/* entourage / sponsors in the RSVP search: confirmed through their personal invitation */
+.re { display: grid; gap: 12px; }
+.re-note { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; border: 1px dashed rgba(183, 86, 118, .45); background: #fff8fa; }
+.re-note svg { flex-shrink: 0; width: 20px; height: 20px; margin-top: 1px; fill: none; stroke: var(--olive-dark); stroke-width: 1.6; }
+.re-note p { margin: 0; display: grid; gap: 6px; font-size: .84rem; line-height: 1.45; color: #8b3b56; }
+.re-link { justify-self: start; font-family: var(--font-display); font-style: italic; font-size: .95rem; color: var(--olive-dark); text-decoration: none; border-bottom: 1px solid rgba(179, 77, 111, .4); }
+.re-link:hover, .re-link:focus-visible { color: var(--brown); border-color: var(--brown); }
+.re-sub { margin: 0; font-size: .8rem; color: #a35470; text-align: center; font-style: italic; }
+.rf-seat-ent { color: var(--olive-dark); }
+.rm-companions { display: grid; gap: 8px; }
+.rm-encourage { display: block; margin-top: -2px; font-size: .78rem; line-height: 1.45; color: #a35470; font-style: italic; }
 .rm-choices-big { gap: 10px; }
 .rm-choices-big .rm-choice { flex-direction: column; gap: 4px; padding: 16px 8px 14px; border-radius: 16px; white-space: normal; text-align: center; }
 .rm-choices-big .rm-choice small { font: italic .78rem var(--font-body); opacity: .75; }

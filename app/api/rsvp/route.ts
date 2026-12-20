@@ -3,7 +3,7 @@ import { revalidateTag } from "next/cache";
 import { scriptPost } from "@/lib/appsScript";
 import { getContent } from "@/lib/content";
 import { WISHES_TAG } from "@/lib/wishes";
-import { entourageKeys, guestByName, searchGuests } from "@/lib/guestList";
+import { entourageEntries, guestByName, searchGuests } from "@/lib/guestList";
 import { slugify } from "@/lib/wedding";
 
 // Public RSVP search (search mode): GET /api/rsvp?q=<name>  →  { ok, matches: [{ name, pax }], suggestions: [...] }
@@ -29,16 +29,32 @@ export async function POST(req: Request) {
   const attending = b.attending === "yes" ? "yes" : b.attending === "no" ? "no" : "";
   if (!name || !attending) return bad("Name and attendance are required.");
   const phone = clip(b.phone, 30).trim();
-  if ((attending === "yes" || phone) && !PHONE.test(phone)) return bad("Please enter a valid phone number.");
-  if (clip(b.message, 1000).trim().length < 3) return bad("Please leave a message for the couple.");
-
-  // search mode: only encoded names can reply, and never for more seats than reserved for them
+  const message = clip(b.message, 1000).trim();
   const content = await getContent();
   const { rsvp } = content;
-  // the Entourage answers only through their personal invite link (it also counts them in the RSVP list)
-  if (entourageKeys(content).has(slugify(name))) {
-    return bad("You’re part of our Entourage! Please reply through the personal invitation link we sent you.", 403);
+  // who is coming with them: one name per extra seat
+  const companionsFor = (seats: number) => (Array.isArray(b.companions) ? b.companions : [])
+    .map((c: unknown) => clip(c, 80).trim()).filter(Boolean).slice(0, Math.max(0, seats - 1)).join("; ");
+
+  // The Entourage is confirmed through their personal invite. Here they confirm their seats and companions
+  // and can leave a message; their reply updates the row their invite made (no second row).
+  const ent = entourageEntries(content).find((e) => e.entourage!.link === slugify(name));
+  if (ent) {
+    if (phone && !PHONE.test(phone)) return bad("Please enter a valid phone number.");
+    if (message && message.length < 3) return bad("Please write a few more words for the couple.");
+    const guests = attending === "yes" ? Math.max(1, Math.min(ent.pax, Number(b.guests) || 1)) : 0;
+    const res = await scriptPost("rsvp", {
+      name: ent.name, attending, phone, guests, message, companions: companionsFor(guests),
+      guestLink: ent.entourage!.link, upsert: true, submittedAt: new Date().toISOString(),
+    });
+    if (res.ok) revalidateTag(WISHES_TAG);
+    return NextResponse.json({ ok: res.ok, error: res.ok ? undefined : "Could not save your RSVP." }, { status: res.ok ? 200 : 502 });
   }
+
+  if ((attending === "yes" || phone) && !PHONE.test(phone)) return bad("Please enter a valid phone number.");
+  if (message.length < 3) return bad("Please leave a message for the couple.");
+
+  // search mode: only encoded names can reply, and never for more seats than reserved for them
   let maxPax = Math.max(1, Math.min(10, Number(rsvp.maxGuests) || 1));
   if (rsvp.mode === "search") {
     const entry = await guestByName(name);
@@ -48,9 +64,9 @@ export async function POST(req: Request) {
     maxPax = entry.pax;
   }
 
+  const guests = attending === "yes" ? Math.max(1, Math.min(maxPax, Number(b.guests) || 1)) : 0;
   const res = await scriptPost("rsvp", {
-    name, attending, phone,
-    guests: attending === "yes" ? Math.max(1, Math.min(maxPax, Number(b.guests) || 1)) : 0,
+    name, attending, phone, guests, companions: companionsFor(guests),
     message: clip(b.message, 1000),
     guestLink: clip(b.guestLink, 80),
     submittedAt: new Date().toISOString(),

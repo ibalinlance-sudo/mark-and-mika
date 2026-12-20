@@ -2,11 +2,11 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useWedding } from "./WeddingProvider";
-import { findInvite, type GuestEntry, type RsvpMode } from "@/lib/wedding";
+import { findInvite, type GuestMatch, type RsvpMode } from "@/lib/wedding";
 import Photo from "./Photo";
 import Monogram from "./Monogram";
 import { IconArrow } from "./Icons";
-import { GuestFinder, GuestTicket, PaxPicker, initials } from "./RsvpFinder";
+import { CompanionFields, EntourageCard, GuestFinder, GuestTicket, PaxPicker, initials } from "./RsvpFinder";
 import { useVisualViewport } from "./useVisualViewport";
 
 type Status = "idle" | "sending" | "done" | "error";
@@ -62,9 +62,12 @@ export default function Rsvp() {
 
 function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadline: string; maxGuests: number; mode: RsvpMode; defaultName: string; onClose: () => void }) {
   const search = mode === "search";
+  const { groom, bride } = useWedding();
+  const coupleNames = `${groom} & ${bride}`;
   const [status, setStatus] = useState<Status>("idle");
   const [name, setName] = useState(search ? "" : defaultName);
-  const [picked, setPicked] = useState<GuestEntry | null>(null);
+  const [picked, setPicked] = useState<GuestMatch | null>(null);
+  const [companions, setCompanions] = useState<string[]>([]);
   const [phone, setPhone] = useState("");
   const [attending, setAttending] = useState<"yes" | "no" | "">("");
   const [guests, setGuests] = useState(1);
@@ -83,8 +86,9 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
   }, [onClose, defaultName, search]);
 
   const seats = search ? picked?.pax ?? 1 : maxGuests;
-  const pick = (g: GuestEntry | null) => {
-    setPicked(g); setName(g?.name ?? ""); setGuests(g?.pax ?? 1); setAttending(""); setErr("");
+  const ent = !!picked?.entourage; // entourage / sponsors: confirmed through their personal invite
+  const pick = (g: GuestMatch | null) => {
+    setPicked(g); setName(g?.name ?? ""); setGuests(g?.pax ?? 1); setAttending(g?.entourage ? "yes" : ""); setErr(""); setCompanions([]);
     if (!g) setTimeout(() => first.current?.focus({ preventScroll: true }), 60);
   };
   const answer = (v: "yes" | "no") => {
@@ -101,8 +105,8 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
     if (search && !picked) return setErr("Please search for your name and select it.");
     if (!name.trim()) return setErr("Please enter your name.");
     if (!attending) return setErr("Please let us know if you can attend.");
-    if ((attending === "yes" || phone.trim()) && !/^\+?[0-9][0-9 ()\-.]{6,19}$/.test(phone.trim())) return setErr("Please enter a valid phone number.");
-    if (msg.trim().length < 3) return setErr("Please leave a short message for the couple.");
+    if (((attending === "yes" && !ent) || phone.trim()) && !/^\+?[0-9][0-9 ()\-.]{6,19}$/.test(phone.trim())) return setErr("Please enter a valid phone number.");
+    if (ent ? msg.trim().length > 0 && msg.trim().length < 3 : msg.trim().length < 3) return setErr(ent ? "Please write a few more words for the couple." : "Please leave a short message for the couple.");
     setErr("");
     setStatus("sending");
     try {
@@ -110,6 +114,7 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(), attending, guests: attending === "yes" ? guests : 0, phone: phone.trim(), message: msg.trim(),
+          companions: attending === "yes" ? companions.slice(0, Math.max(0, Math.min(guests, seats) - 1)) : [],
           guestLink: new URLSearchParams(window.location.search).get("to") ?? "",
         }),
       });
@@ -162,13 +167,16 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
           <PaxPicker max={seats} value={Math.min(guests, seats)} onChange={setGuests} />
         </div>
       )}
+      {attending === "yes" && <CompanionFields count={Math.min(guests, seats) - 1} value={companions} onChange={setCompanions} />}
       <label className="rm-field">
-        <span className="rm-label">Phone number {attending === "no" && <em>(optional)</em>}</span>
+        <span className="rm-label">Phone number {(attending === "no" || ent) && <em>(optional)</em>}</span>
         <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value.slice(0, 20))} autoComplete="tel" placeholder="e.g. 0917 123 4567" />
       </label>
-      <label className="rm-field">
-        <span className="rm-label">{attending === "no" ? "A few words for the couple" : "A message for the couple"}</span>
-        <textarea value={msg} onChange={(e) => setMsg(e.target.value.slice(0, MAX_MSG))} rows={search ? 2 : 3} required
+      <label className="rm-field rm-msg">
+        <span className="rm-label">{attending === "no" ? "A few words for the couple" : "A message for the couple"} {ent && <em>(optional)</em>}</span>
+        <small className="rm-encourage">♡ {ent ? `${coupleNames} would love to hear from you. A blessing, a memory or a piece of advice will be treasured forever.`
+          : `Your words mean the world to ${coupleNames}. Share a blessing, a favorite memory or advice for married life.`}</small>
+        <textarea value={msg} onChange={(e) => setMsg(e.target.value.slice(0, MAX_MSG))} rows={search ? 2 : 3} required={!ent}
           placeholder={attending === "no" ? "Send your love and best wishes…" : "Share a blessing, a memory or a few kind words…"} />
         <small className="rm-hint rm-count"><span>Shared on our wishes wall</span><span>{msg.length}/{MAX_MSG}</span></small>
       </label>
@@ -188,7 +196,8 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
             <div className="rm-seal"><Monogram /></div>
             <h3 className="rm-title">Thank you{name ? `, ${name.trim().split(/\s+/)[0]}` : ""}!</h3>
             <p className="rm-lead">
-              {attending === "yes"
+              {ent ? (msg.trim() ? "Your details and your message are saved. Thank you for being part of our special day!" : "Your details are saved. Thank you for being part of our special day!")
+                : attending === "yes"
                 ? search ? `${guests === 1 ? "Your seat is" : `${guests} seats are`} confirmed. We can’t wait to celebrate with you.` : "Your seat is saved. We can’t wait to celebrate with you."
                 : "You’ll be missed. Thank you for letting us know."}
             </p>
@@ -220,7 +229,12 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
               {search ? (
                 !picked ? <GuestFinder inputRef={first} onPick={pick} /> : (
                   <div className="rm-stage" key={picked.name}>
-                    {!attending ? (
+                    {ent ? (
+                      <div className="rm-reveal">
+                        <EntourageCard guest={picked} onReset={() => pick(null)} />
+                        {details}
+                      </div>
+                    ) : !attending ? (
                       <>
                         <GuestTicket guest={picked} onReset={() => pick(null)} />
                         {choices}
@@ -273,7 +287,7 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
             {(!search || attending) && (
               <footer className="rm-foot">
                 <button className="rm-submit" disabled={status === "sending"}>
-                  {status === "sending" ? "Sending…" : !search ? "Send RSVP" : attending === "yes" ? (guests > 1 ? `Confirm ${guests} seats` : "Confirm my seat") : "Send my regrets"}
+                  {status === "sending" ? "Sending…" : !search ? "Send RSVP" : ent ? "Save my details" : attending === "yes" ? (guests > 1 ? `Confirm ${guests} seats` : "Confirm my seat") : "Send my regrets"}
                 </button>
               </footer>
             )}

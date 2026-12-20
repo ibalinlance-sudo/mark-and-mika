@@ -1,7 +1,7 @@
 import { getContent } from "./content";
-import { slotOf, statusOf } from "./entourage";
+import { roleFor, slotOf, statusOf } from "./entourage";
 import { loadRows } from "./wishes";
-import { slugify, type GuestEntry, type Wedding } from "./wedding";
+import { slugify, type GuestEntry, type GuestMatch, type Wedding } from "./wedding";
 
 /**
  * Names that already confirmed they're coming: an "attending" row in the RSVP sheet,
@@ -76,22 +76,42 @@ export function fuzzyScore(typed: string[], name: string): number | null {
 }
 
 /**
+ * Entourage members as search entries: seats = their pax on the guest list (or 1), plus their personal link and role.
+ * They stay findable after accepting, so they can still confirm their companions and leave a message.
+ */
+export function entourageEntries(content: Wedding): GuestMatch[] {
+  const pax = new Map(cleanGuestList(content.rsvp.guestList).map((g) => [slugify(g.name), g.pax]));
+  const seen = new Set<string>();
+  const out: GuestMatch[] = [];
+  for (const i of content.invites ?? []) {
+    const name = i.name.trim(), link = slugify(name), slot = slotOf(i.role, content.customRoles);
+    if (!name || !slot || seen.has(link) || /†/.test(name)) continue; // † = in loving memory, not a guest
+    seen.add(link);
+    out.push({ name, pax: pax.get(link) ?? 1, entourage: { link, role: roleFor(slot, content), accepted: statusOf(i) === "approved" } });
+  }
+  return out;
+}
+
+/**
  * Public RSVP search: every word typed must start one of the name's words (suggestions from the first letter),
  * and at most 6 matches come back — enough to find yourself, not to read the guest list.
  * With no match, up to 3 close spellings come back as suggestions ("Did you mean…?").
  */
-export async function searchGuests(query: string): Promise<{ matches: GuestEntry[]; suggestions: GuestEntry[] }> {
+export async function searchGuests(query: string): Promise<{ matches: GuestMatch[]; suggestions: GuestMatch[] }> {
   const q = words(query.slice(0, 80));
   if (!q.length) return { matches: [], suggestions: [] };
   const content = await getContent();
   const done = await confirmedKeys(content);
   const ent = entourageKeys(content);
-  const list = cleanGuestList(content.rsvp.guestList).filter((g) => !done.has(slugify(g.name)) && !ent.has(slugify(g.name)));
+  const list: GuestMatch[] = [
+    ...entourageEntries(content),
+    ...cleanGuestList(content.rsvp.guestList).filter((g) => !done.has(slugify(g.name)) && !ent.has(slugify(g.name))),
+  ];
   const matches = list.filter((g) => prefixMatch(q, g.name)).slice(0, 6);
   if (matches.length) return { matches, suggestions: [] };
   const suggestions = list
     .map((g) => ({ g, total: fuzzyScore(q, g.name) }))
-    .filter((x): x is { g: GuestEntry; total: number } => x.total !== null)
+    .filter((x): x is { g: GuestMatch; total: number } => x.total !== null)
     .sort((a, b) => a.total - b.total)
     .slice(0, 3)
     .map((x) => x.g);

@@ -94,7 +94,7 @@ export default function ThemeEditor({ theme, onChange, enabled, couple }: { them
           <span className="db-tp-rule" style={{ background: color("olive") }} />
           <span className="db-tp-btn" style={{ background: color("olive-dark"), fontFamily: familyOf("body") }}>RSVP</span>
           <div className="db-tp-card" style={{ background: color("cream"), borderColor: color("blush-soft") }}>
-            <small style={{ fontFamily: familyOf("display"), color: color("muted") }}>Ceremony · 3:00 PM</small>
+            <small style={{ fontFamily: familyOf("display"), color: color("muted") }}>Ceremony · 1:30 PM</small>
             <span style={{ color: color("gold-soft"), fontFamily: familyOf("display") }}>Countdown 120 days</span>
           </div>
         </div>

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import type { GuestEntry } from "@/lib/wedding";
+import type { GuestMatch } from "@/lib/wedding";
 
 const MIN = 1;
 const letters = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, "").length;
@@ -25,15 +25,15 @@ function Highlight({ name, query }: { name: string; query: string }) {
 }
 
 /** Step 1 (search mode): type part of your name, pick it from live suggestions. */
-export function GuestFinder({ inputRef, onPick }: { inputRef: React.RefObject<HTMLInputElement | null>; onPick: (g: GuestEntry) => void }) {
+export function GuestFinder({ inputRef, onPick }: { inputRef: React.RefObject<HTMLInputElement | null>; onPick: (g: GuestMatch) => void }) {
   const [q, setQ] = useState("");
-  const [res, setRes] = useState<{ matches: GuestEntry[]; suggestions: GuestEntry[] } | null>(null);
+  const [res, setRes] = useState<{ matches: GuestMatch[]; suggestions: GuestMatch[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [active, setActive] = useState(0);
   const listId = useId();
   const reqId = useRef(0);
-  const cache = useRef(new Map<string, { matches: GuestEntry[]; suggestions: GuestEntry[] }>());
+  const cache = useRef(new Map<string, { matches: GuestMatch[]; suggestions: GuestMatch[] }>());
 
   useEffect(() => {
     const term = q.trim();
@@ -119,7 +119,7 @@ export function GuestFinder({ inputRef, onPick }: { inputRef: React.RefObject<HT
                           className={i === active ? "on" : ""} onMouseEnter={() => setActive(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(g)}>
                           <span className="rf-ini" aria-hidden>{initials(g.name)}</span>
                           <span className="rf-name">{res.matches.length ? <Highlight name={g.name} query={q} /> : g.name}</span>
-                          <span className="rf-seat">{g.pax} {g.pax === 1 ? "seat" : "seats"}</span>
+                          <span className={`rf-seat ${g.entourage ? "rf-seat-ent" : ""}`}>{g.entourage ? "Entourage" : `${g.pax} ${g.pax === 1 ? "seat" : "seats"}`}</span>
                         </button>
                       </li>
                     ))}
@@ -141,7 +141,7 @@ export function GuestFinder({ inputRef, onPick }: { inputRef: React.RefObject<HT
 }
 
 /** Step 2 header: the found guest, shown like a place card. */
-export function GuestTicket({ guest, onReset }: { guest: GuestEntry; onReset: () => void }) {
+export function GuestTicket({ guest, onReset }: { guest: GuestMatch; onReset: () => void }) {
   const first = guest.name.trim().split(/\s+/)[0];
   return (
     <div className="rt">
@@ -171,5 +171,50 @@ export function PaxPicker({ max, value, onChange }: { max: number; value: number
         <button key={n} type="button" role="radio" aria-checked={value === n} className={value === n ? "on" : ""} onClick={() => onChange(n)}>{n}</button>
       ))}
     </div>
+  );
+}
+
+/** Entourage / sponsors: their place is confirmed through their personal invitation (with its link). */
+export function EntourageCard({ guest, onReset }: { guest: GuestMatch; onReset: () => void }) {
+  const ent = guest.entourage!;
+  const first = guest.name.trim().split(/\s+/)[0];
+  const href = `/?to=${ent.link}`;
+  return (
+    <div className="re">
+      <div className="rt">
+        <span className="rt-seal" aria-hidden>{initials(guest.name)}</span>
+        <div className="rt-text">
+          <small>{ent.role ? `You’re ${ent.role}` : "Part of our Entourage"}</small>
+          <strong>Hello, {first}!</strong>
+          <span>{guest.name}{guest.pax > 1 ? ` · ${guest.pax} seats reserved in your honor` : ""}</span>
+        </div>
+        <button type="button" className="rt-reset" onClick={onReset}>Not you?</button>
+      </div>
+      <div className="re-note" role="note">
+        <svg viewBox="0 0 24 24" aria-hidden><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
+        <p>
+          {ent.accepted
+            ? <>Your name is already confirmed through your personal invitation. No need to RSVP again!</>
+            : <>Your name is confirmed through your personal invitation. Please open it to accept your role.</>}
+          <a href={href} className="re-link">Open my personal invitation →</a>
+        </p>
+      </div>
+      <p className="re-sub">Below, you can confirm who&apos;s coming with you and leave a message for the couple.</p>
+    </div>
+  );
+}
+
+/** One name field per extra seat: who is coming with the guest. */
+export function CompanionFields({ count, value, onChange }: { count: number; value: string[]; onChange: (v: string[]) => void }) {
+  if (count < 1) return null;
+  const set = (i: number, v: string) => { const n = [...value]; n[i] = v.slice(0, 80); onChange(n); };
+  return (
+    <fieldset className="rm-field rm-companions">
+      <legend className="rm-label">Who&apos;s coming with you? <em>(full names)</em></legend>
+      {Array.from({ length: count }, (_, i) => (
+        <input key={i} value={value[i] ?? ""} onChange={(e) => set(i, e.target.value)} autoComplete="off" autoCapitalize="words"
+          placeholder={`Guest ${i + 2}’s full name`} aria-label={`Guest ${i + 2} full name`} maxLength={80} />
+      ))}
+    </fieldset>
   );
 }

@@ -5,7 +5,7 @@ import { Icon } from "./icons";
 import { clampPax } from "./GuestList";
 import { ConfirmDialog, EditGuestDialog, EditReplyDialog, type ReplyDraft } from "./ReplyDialog";
 
-export type Row = { row?: number; submittedAt: string; name: string; attending: string; guests: number; phone?: string; message: string; guestLink: string };
+export type Row = { row?: number; submittedAt: string; name: string; attending: string; guests: number; phone?: string; message: string; guestLink: string; companions?: string };
 /** One line of the table: a reply from the sheet, or (search mode) a guest-list name that hasn't replied. */
 export type Line = Row & { pax?: number; waiting?: boolean; viaInvite?: boolean; entourage?: boolean };
 
@@ -61,7 +61,7 @@ export default function ReplyRow({ l, n, table, onTable, hidden, onToggleHidden,
         if (edit.seats !== guest.pax) guest.setPax(edit.seats);
       }
       onSaved(l, {
-        row: data.row ?? l.row, submittedAt: data.submittedAt ?? l.submittedAt, guestLink: l.guestLink,
+        row: data.row ?? l.row, submittedAt: data.submittedAt ?? l.submittedAt, guestLink: l.guestLink, companions: l.companions,
         name: edit.name.trim(), attending: edit.attending, guests: edit.attending === "yes" ? edit.guests : 0, phone: edit.phone.trim(), message: edit.message.trim(),
       });
       close();
@@ -108,6 +108,7 @@ export default function ReplyRow({ l, n, table, onTable, hidden, onToggleHidden,
       <td className="db-rs-n">{n}</td>
       <td className="db-rs-name" title={[l.guestLink && `Personal invite: ${l.guestLink}`, l.row && `Sheet row ${l.row}`].filter(Boolean).join(" · ")}>
         <span className="db-rs-nm">{l.name || <em>(no name)</em>}</span>
+        {attending === "yes" && !!l.companions?.trim() && <small className="db-rs-with" title="Coming with them">with {l.companions.split(/\s*;\s*/).filter(Boolean).join(", ")}</small>}
         {l.entourage ? <span className="db-rs-tag db-rs-tag-ent" title="Entourage: answers through their personal invite link">entourage</span>
           : (l.guestLink || l.viaInvite) && <span className="db-rs-tag" title={l.viaInvite ? "Answered their personal invite" : undefined}>invite</span>}
         {!!l.message?.trim() && (

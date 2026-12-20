@@ -626,6 +626,7 @@
 /* responses: message under the name, inline edit, and "needs a table" alert */
 .db-rs-name { white-space: normal !important; }
 .db-rs-nm { white-space: nowrap; }
+.db-rs-with { display: block; margin-top: 2px; font-size: .74rem; color: #8a7a70; font-style: italic; white-space: normal; }
 .db-rs-msgbtn { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; padding: 0 7px; border: 1px solid var(--db-line); border-radius: 999px; background: #fff; font: 500 11px/18px var(--font-body); color: var(--db-soft); cursor: pointer; vertical-align: 1px; }
 .db-rs-msgbtn:hover, .db-rs-msgbtn.on { border-color: var(--db-gold); color: var(--db-brand); }
 .db-rs-msgtext { margin: 6px 0 2px; padding: 7px 10px; max-width: 420px; border-left: 3px solid var(--db-gold); border-radius: 0 6px 6px 0; background: #faf7f1; font-weight: 400; font-size: 13px; line-height: 1.45; color: var(--db-ink); white-space: pre-wrap; }
