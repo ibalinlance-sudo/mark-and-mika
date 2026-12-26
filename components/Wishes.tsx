@@ -12,7 +12,14 @@ const FLY_MS = 480;   // outgoing card flying off the stack
 // Time on screen: 7 s minimum, plus reading time (~3.5 words/s), capped at 16 s.
 const durationFor = (m: string) => Math.min(16000, Math.max(7000, 2000 + m.split(/\s+/).length * 290));
 
-const initials = (name: string) => name.replace(/[^A-Za-z\s]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "♡";
+// First and last initial, skipping titles: "Dr. Ana Reyes Cruz" is AC.
+const TITLES = /^(dr|dra|mr|mrs|ms|engr|atty|arch|rev|fr|sr|jr|ii|iii|iv)$/i;
+const initials = (name: string) => {
+  const words = name.replace(/[^\p{L}\p{M}\s]/gu, "").split(/\s+/).filter(Boolean);
+  const main = words.filter((w) => !TITLES.test(w));
+  const p = main.length ? main : words;
+  return p.length ? (p.length > 1 ? [p[0], p[p.length - 1]] : p).map((w) => [...w][0].toUpperCase()).join("") : "♡";
+};
 const excerpt = (m: string, n = 90) => (m.length > n ? m.slice(0, m.lastIndexOf(" ", n) > 30 ? m.lastIndexOf(" ", n) : n) + "…" : m);
 const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
@@ -216,11 +223,14 @@ function CardBody({ w }: { w: Wish }) {
   return (
     <>
       <span className="ws-watermark" aria-hidden><Monogram /></span>
-      <span className="ws-mark" aria-hidden>&ldquo;</span>
+      <span className="ws-mark" aria-hidden><i>&ldquo;</i></span>
       <FitText text={w.message} />
       <figcaption className="ws-who">
-        <span className="ws-avatar">{initials(w.name)}</span>
-        <span>{w.name}</span>
+        <span className="ws-avatar" aria-hidden>{initials(w.name)}</span>
+        <span className="ws-from">
+          <small>With love,</small>
+          <b>{w.name}</b>
+        </span>
       </figcaption>
     </>
   );

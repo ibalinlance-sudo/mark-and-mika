@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { findInvite, slugify, type Invite, type Wedding } from "@/lib/wedding";
+import { findInvite, greetingName, slugify, type Invite, type Wedding } from "@/lib/wedding";
 import { slotOf, statusOf, type Group } from "@/lib/entourage";
 import { useWedding } from "./WeddingProvider";
 import Monogram from "./Monogram";
@@ -34,7 +34,7 @@ export default function PersonalLetter() {
   }, []);
   if (!invite) return null;
 
-  const nick = invite.nickname.trim() || invite.name.trim().split(/\s+/)[0];
+  const nick = greetingName(invite);
   const status = statusOf(invite);
   const slot = slotOf(invite.role, wedding.customRoles);
   const note = slot ? wedding.letter.notes?.[NOTE_FOR[slot.group]]?.replace(/\{nickname\}/g, nick) : "";
@@ -81,14 +81,15 @@ export default function PersonalLetter() {
 
             {status === "approved" && (
               <div className="letter-thanks">
-                <p className="letter-answer">Thank you, {nick}! You just made our day.</p>
+                <p className="letter-answer">Thank you, {nick}!<span>You just made our day.</span></p>
                 <p>{slot ? "Your name is now part of our entourage, and we’ve" : "We’ve"} added you to our guest list, so there’s no need to RSVP separately.</p>
-                <p>We’ll see you on <b>{wedding.dateLabel}</b> at {wedding.ceremony.name}.</p>
-                {msgSent
-                  ? <p className="letter-sent">✓ Your message is on its way to {wedding.groom} &amp; {wedding.bride}.</p>
-                  : <button className="btn btn-gold btn-sm" onClick={() => setMsgOpen(true)}>Leave a message for the couple</button>}
-                {showDress && slot && <a className="btn btn-outline btn-sm" href="#dresscode">See what to wear</a>}
-                <button className="letter-change" disabled={busy} onClick={() => answer("declined")}>Can’t make it after all?</button>
+                <p className="letter-when"><small>We’ll see you on</small> <b>{wedding.dateLabel}</b> <span>{wedding.ceremony.name}</span></p>
+                {msgSent && <p className="letter-sent">✓ Your message is on its way to {wedding.groom} &amp; {wedding.bride}.</p>}
+                <div className="letter-next">
+                  {!msgSent && <button type="button" className="btn btn-gold btn-sm" onClick={() => setMsgOpen(true)}>Leave us a message</button>}
+                  {showDress && slot && <a className="btn btn-outline btn-sm" href="#dress-code">See what to wear</a>}
+                </div>
+                <button type="button" className="letter-change" disabled={busy} onClick={() => answer("declined")}>{busy ? "Saving…" : "Can’t make it after all?"}</button>
               </div>
             )}
 
@@ -104,7 +105,7 @@ export default function PersonalLetter() {
                         <button className="btn btn-gold btn-sm" onClick={() => setMsgOpen(true)}>Send us your wishes</button>
                       </>}
                 </div>
-                <button className="letter-change" disabled={busy} onClick={() => answer("approved")}>Changed your mind? Say yes</button>
+                <button type="button" className="letter-change" disabled={busy} onClick={() => answer("approved")}>{busy ? "Saving…" : "Changed your mind? Say yes"}</button>
               </div>
             )}
             {err && <p className="letter-err" role="alert">{err}</p>}

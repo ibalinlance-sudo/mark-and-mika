@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { slugify, type Invite, type Wedding } from "@/lib/wedding";
+import { greetingName, slugify, type Invite, type Wedding } from "@/lib/wedding";
 import { Icon, type IconName } from "./icons";
 
 export const inviteUrl = (origin: string, name: string) => `${origin}/?to=${slugify(name)}`;
@@ -8,7 +8,7 @@ export const inviteUrl = (origin: string, name: string) => `${origin}/?to=${slug
 export function shareText(w: Wedding, i: Invite, url: string) {
   const tpl = w.letter.shareMessage || "Hi {nickname}! {couple} have a special question for you:\n{link}";
   const vars: Record<string, string> = {
-    nickname: i.nickname.trim() || i.name.trim().split(/\s+/)[0] || "",
+    nickname: greetingName(i),
     name: i.name.trim(), role: i.role, couple: `${w.groom} & ${w.bride}`, link: url,
   };
   const out = tpl.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
@@ -91,7 +91,7 @@ export default function ShareInvite({ w, invite, origin, unsaved, onClose }: {
       <div className="db-sheet db-share" role="dialog" aria-modal="true" aria-label={`Share invite with ${invite.name}`} onClick={(e) => e.stopPropagation()}>
         <div className="db-sheet-head">
           <div className="db-share-who">
-            <strong>Share with {invite.nickname || invite.name}</strong>
+            <strong>Share with {greetingName(invite)}</strong>
             <small>{invite.name}{invite.role ? ` · ${invite.role}` : ""}</small>
           </div>
           <button className="db-btn db-btn-ghost db-icon-btn" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
@@ -141,7 +141,7 @@ export default function ShareInvite({ w, invite, origin, unsaved, onClose }: {
               {missing.web && <button className="db-btn" onClick={() => { web(missing.web!); setMissing(undefined); }}>Use the web</button>}
             </p>
           )}
-          <small className="db-hint">Tapping an app opens it with the message ready: just pick {invite.nickname || "them"} and send. Messenger and Instagram can’t receive text directly, so the message is copied first; paste it in the chat.</small>
+          <small className="db-hint">Tapping an app opens it with the message ready: just pick {greetingName(invite) || "them"} and send. Messenger and Instagram can’t receive text directly, so the message is copied first; paste it in the chat.</small>
         </div>
 
         <a className="db-btn db-btn-ghost db-share-preview" href={url} target="_blank" rel="noopener noreferrer"><Icon name="eye" size={16} />Preview what they’ll see</a>

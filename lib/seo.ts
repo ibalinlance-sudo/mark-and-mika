@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { defaultWedding, findInvite, type Wedding } from "./wedding";
+import { defaultWedding, findInvite, greetingName, type Wedding } from "./wedding";
 import { weekdayOf } from "./date";
 
 // Link previews need absolute URLs. Set NEXT_PUBLIC_SITE_URL to the live address (e.g. https://chanandpia.com);
@@ -19,7 +19,7 @@ export function shareMeta(w: Wedding, to?: string | null): Metadata {
   const img = chosen || defaultWedding.meta.image || w.photos.slots.hero.d || w.photos.slots.hero.m;
   const couple = `${w.groom} & ${w.bride}`;
   const invite = findInvite(w, to ?? null);
-  const nick = invite ? invite.nickname.trim() || invite.name.trim().split(/\s+/)[0] : "";
+  const nick = invite ? greetingName(invite) : "";
 
   // a personal link keeps the question a surprise: it only says there is one, just for them
   const title = invite ? `${nick}, ${couple} have a special question for you` : w.meta.title;

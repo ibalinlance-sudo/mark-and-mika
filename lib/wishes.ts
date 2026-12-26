@@ -7,7 +7,7 @@ export type Wish = { id: string; name: string; message: string };
 
 type Row = { submittedAt: string; name: string; message: string; attending?: string; guests?: number };
 
-// RSVP rows are read with the admin secret on the server; only first name + initial and the message leave it.
+// RSVP rows are read with the admin secret on the server; only the name and the message leave it.
 export const loadRows = unstable_cache(
   async (): Promise<Row[]> => {
     const res = await scriptPost("rsvps");
@@ -17,11 +17,7 @@ export const loadRows = unstable_cache(
   { revalidate: 60, tags: [WISHES_TAG] }
 );
 
-const shortName = (full: string) => {
-  const parts = String(full || "").trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "A guest";
-  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.` : parts[0];
-};
+const fullName = (name: string) => String(name || "").trim().replace(/\s+/g, " ").slice(0, 80) || "A guest";
 
 export async function getWishes(): Promise<Wish[]> {
   if (!appsScriptConfigured()) return [];
@@ -34,7 +30,7 @@ export async function getWishes(): Promise<Wish[]> {
       .filter((r) => String(r.message || "").trim() && !hidden.has(String(r.submittedAt)))
       .reverse()
       .slice(0, 80)
-      .map((r) => ({ id: String(r.submittedAt), name: shortName(r.name), message: String(r.message).trim().slice(0, 500) }));
+      .map((r) => ({ id: String(r.submittedAt), name: fullName(r.name), message: String(r.message).trim().slice(0, 500) }));
   } catch (e) {
     console.error("Could not load wishes", e);
     return [];

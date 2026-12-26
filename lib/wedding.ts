@@ -509,6 +509,13 @@ export type Wedding = typeof defaultWedding;
 export const slugify = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+/** How a personal invitation greets its guest: the complete name, unless a nickname of their own was typed in.
+ *  (The dashboard pre-fills the nickname with the first word of the name, often just "Mr." or "Dr.".) */
+export function greetingName(i: Pick<Invite, "name" | "nickname">) {
+  const name = i.name.trim().replace(/\s+/g, " "), nick = i.nickname.trim();
+  return nick && slugify(nick) !== slugify(name.split(" ")[0]) ? nick : name || nick;
+}
+
 export function findInvite(w: Wedding, slug: string | null) {
   if (!slug) return undefined;
   return w.invites.find((i) => slugify(i.name) === slugify(slug));
